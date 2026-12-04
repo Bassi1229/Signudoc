@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from "next";
 
 export const metadata: Metadata = {
   title: "Signudoc - JS Transportation",
-  description: "Driver violation signing",
+  description: "Driver document signing",
   robots: { index: false, follow: false },
 };
 
