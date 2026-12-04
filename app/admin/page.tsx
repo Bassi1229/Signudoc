@@ -1,8 +1,20 @@
 import AdminClient from "./AdminClient";
-import { companyName } from "@/lib/auth";
+import { getSettings } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
-export default function AdminPage() {
-  return <AdminClient company={companyName()} />;
+export default async function AdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ driver?: string; type?: string }>;
+}) {
+  const [s, sp] = await Promise.all([getSettings(), searchParams]);
+  return (
+    <AdminClient
+      company={s.companyName}
+      docTypes={s.docTypes}
+      preDriver={sp.driver}
+      preType={sp.type}
+    />
+  );
 }

@@ -1,15 +1,22 @@
-import { companyName } from "@/lib/auth";
+import { getSettings } from "@/lib/store";
+
+export const dynamic = "force-dynamic";
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { error } = await searchParams;
+  const [{ error }, s] = await Promise.all([searchParams, getSettings()]);
   return (
-    <>
-      <div className="topbar">
-        <div className="brand">{companyName().toUpperCase()} <span>· SIGNUDOC</span></div>
+    <div style={{ ["--brand" as any]: s.brandColor }}>
+      <div className="driver-head">
+        {s.logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={s.logoUrl} alt={s.companyName} className="driver-logo" />
+        ) : (
+          <div className="driver-company">{s.companyName}</div>
+        )}
       </div>
       <div className="wrap narrow">
-        <div className="card" style={{ marginTop: 40 }}>
-          <h1>Office login</h1>
+        <div className="card" style={{ marginTop: 30 }}>
+          <h1>Signudoc office login</h1>
           <form method="post" action="/api/login">
             <label htmlFor="pw">Password</label>
             <input id="pw" name="password" type="password" autoFocus required />
@@ -20,6 +27,6 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           </form>
         </div>
       </div>
-    </>
+    </div>
   );
 }

@@ -5,11 +5,16 @@ import { useEffect, useRef, useState } from "react";
 type Props = {
   id: string;
   company: string;
+  officePhone?: string;
   driverName: string;
-  violationType: string;
-  violationDate?: string;
+  title: string;
+  eventDate?: string;
   notes?: string;
-  mime: string;
+  hasFile: boolean;
+  mime?: string;
+  ack: string;
+  askStatement: boolean;
+  statementPrompt?: string;
   alreadySigned: boolean;
 };
 
@@ -19,6 +24,7 @@ export default function SignForm(p: Props) {
   const last = useRef<{ x: number; y: number } | null>(null);
   const [hasInk, setHasInk] = useState(false);
   const [name, setName] = useState(p.driverName);
+  const [statement, setStatement] = useState("");
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -26,13 +32,12 @@ export default function SignForm(p: Props) {
 
   const fileUrl = `/api/file/${p.id}`;
   const isPdf = p.mime === "application/pdf";
+  let step = 1;
 
-  // Tell the office the driver opened the link
   useEffect(() => {
     if (!p.alreadySigned) fetch(`/api/sign/${p.id}`, { method: "PUT" }).catch(() => {});
   }, [p.id, p.alreadySigned]);
 
-  // Size canvas for sharp lines on phone screens
   useEffect(() => {
     const c = canvasRef.current;
     if (!c) return;
@@ -79,10 +84,7 @@ export default function SignForm(p: Props) {
     last.current = pt;
     setHasInk(true);
   };
-  const up = () => {
-    drawing.current = false;
-    last.current = null;
-  };
+  const up = () => { drawing.current = false; last.current = null; };
   const clear = () => {
     const c = canvasRef.current!;
     c.getContext("2d")!.clearRect(0, 0, c.width, c.height);
@@ -91,16 +93,21 @@ export default function SignForm(p: Props) {
 
   const submit = async () => {
     setError("");
-    if (!agreed) return setError("Check the box to confirm you reviewed the document.");
+    if (p.askStatement && !statement.trim()) return setError("Fill in the statement box (write NONE if nothing applies).");
+    if (!agreed) return setError("Check the box to confirm.");
     if (name.trim().length < 2) return setError("Type your full name.");
     if (!hasInk) return setError("Sign with your finger in the box.");
     setBusy(true);
     try {
-      const signature = canvasRef.current!.toDataURL("image/png");
       const r = await fetch(`/api/sign/${p.id}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ signerName: name.trim(), signature, agreed }),
+        body: JSON.stringify({
+          signerName: name.trim(),
+          signature: canvasRef.current!.toDataURL("image/png"),
+          agreed,
+          statement: p.askStatement ? statement : undefined,
+        }),
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok && r.status !== 409) throw new Error(j.error || "Something went wrong. Try again.");
@@ -127,31 +134,46 @@ export default function SignForm(p: Props) {
   return (
     <>
       <div className="card">
-        <div className="muted">Violation notice for</div>
-        <h1 style={{ marginTop: 2 }}>{p.driverName}</h1>
-        <div><b>{p.violationType}</b>{p.violationDate ? ` · ${p.violationDate}` : ""}</div>
+        <div className="muted">Document for {p.driverName}</div>
+        <h1 style={{ marginTop: 2 }}>{p.title}</h1>
+        {p.eventDate && <div className="muted">Date: {p.eventDate}</div>}
         {p.notes && <p style={{ whiteSpace: "pre-wrap", marginBottom: 0 }}>{p.notes}</p>}
       </div>
 
-      <div className="card">
-        <h2>1. Review the document</h2>
-        {isPdf ? (
-          <>
-            <a className="btn block secondary" href={fileUrl} target="_blank">📄 Open document</a>
-            <object data={fileUrl} type="application/pdf" className="preview" style={{ marginTop: 12 }}>
-              <p className="muted">Tap “Open document” above to read it.</p>
-            </object>
-          </>
-        ) : (
-          <a href={fileUrl} target="_blank">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={fileUrl} alt="Violation document" className="preview-img" />
-          </a>
-        )}
-      </div>
+      {p.hasFile && (
+        <div className="card">
+          <h2>{step++}. Review the document</h2>
+          {isPdf ? (
+            <>
+              <a className="btn block secondary" href={fileUrl} target="_blank">📄 Open document</a>
+              <object data={fileUrl} type="application/pdf" className="preview" style={{ marginTop: 12 }}>
+                <p className="muted">Tap “Open document” above to read it.</p>
+              </object>
+            </>
+          ) : (
+            <a href={fileUrl} target="_blank">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={fileUrl} alt="Document" className="preview-img" />
+            </a>
+          )}
+        </div>
+      )}
+
+      {p.askStatement && (
+        <div className="card">
+          <h2>{step++}. Your statement</h2>
+          {p.statementPrompt && <p className="muted" style={{ marginTop: 0 }}>{p.statementPrompt}</p>}
+          <textarea
+            value={statement}
+            onChange={(e) => setStatement(e.target.value)}
+            style={{ minHeight: 140 }}
+            placeholder="Type here…"
+          />
+        </div>
+      )}
 
       <div className="card">
-        <h2>2. Sign</h2>
+        <h2>{step++}. Sign</h2>
         <label htmlFor="name">Your full name</label>
         <input id="name" type="text" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
 
@@ -171,7 +193,7 @@ export default function SignForm(p: Props) {
 
         <label className="check">
           <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-          <span>I have received and reviewed this violation document from {p.company}, and I agree my electronic signature is the same as signing by hand.</span>
+          <span>{p.ack} I agree my electronic signature is the same as signing by hand.</span>
         </label>
 
         {error && <div className="err">{error}</div>}
@@ -180,6 +202,7 @@ export default function SignForm(p: Props) {
             {busy ? "Submitting…" : "Sign & send to office"}
           </button>
         </div>
+        {p.officePhone && <p className="muted" style={{ textAlign: "center" }}>Questions? Call the office: <a href={`tel:${p.officePhone}`}>{p.officePhone}</a></p>}
       </div>
     </>
   );

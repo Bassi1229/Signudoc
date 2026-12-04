@@ -20,12 +20,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const name =
     kind === "signed"
       ? `Signed_Violation_${safe}_${doc.id.slice(0, 6)}.pdf`
-      : doc.fileName.replace(/[^A-Za-z0-9._ -]/g, "_");
+      : (doc.fileName || "document").replace(/[^A-Za-z0-9._ -]/g, "_");
   const disp = url.searchParams.get("download") ? "attachment" : "inline";
 
   return new Response(r.body, {
     headers: {
-      "Content-Type": kind === "signed" ? "application/pdf" : doc.mime,
+      "Content-Type": kind === "signed" ? "application/pdf" : doc.mime || "application/octet-stream",
       "Content-Disposition": `${disp}; filename="${name}"`,
       "Cache-Control": "private, no-store",
       "X-Robots-Tag": "noindex",

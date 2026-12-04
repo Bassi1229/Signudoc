@@ -1,52 +1,77 @@
 import { NextResponse } from "next/server";
-import { listDocs, newId, putFile, putJson, sha256Hex, type DocMeta } from "@/lib/store";
+import {
+  getDriver, getSettings, listDocs, listDrivers, newId, putFile, putJson, saveDriver, sha256Hex, type DocMeta,
+} from "@/lib/store";
+import { computeDue } from "@/lib/compliance";
+import { fillAck } from "@/lib/defaults";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_BYTES = 4 * 1024 * 1024; // Vercel function body limit is 4.5 MB
-const EXT: Record<string, string> = {
-  "application/pdf": "pdf",
-  "image/jpeg": "jpg",
-  "image/png": "png",
-};
+const EXT: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
 
+// Everything the dashboard needs in one call
 export async function GET() {
-  return NextResponse.json({ docs: await listDocs() });
+  const [docs, drivers, settings] = await Promise.all([listDocs(), listDrivers(), getSettings()]);
+  return NextResponse.json({ docs, drivers, due: computeDue(drivers, docs, settings.docTypes) });
 }
 
 export async function POST(req: Request) {
   const form = await req.formData();
+  const settings = await getSettings();
+  const s = (k: string) => String(form.get(k) || "").trim();
+
+  // Driver: existing (driverId) or new (driverName/driverPhone, saved to the list)
+  let driver = s("driverId") ? await getDriver(s("driverId")) : null;
+  if (!driver) {
+    if (!s("driverName")) return bad("Pick a driver or enter a new driver's name.");
+    driver = await saveDriver({ name: s("driverName"), phone: s("driverPhone") });
+  }
+
+  const type = settings.docTypes.find((t) => t.id === s("docTypeId"));
+  if (!type) return bad("Pick a document type.");
+
   const file = form.get("file");
-  const driverName = String(form.get("driverName") || "").trim();
-  const driverPhone = String(form.get("driverPhone") || "").replace(/[^\d+]/g, "");
-  const violationType = String(form.get("violationType") || "").trim();
-  const violationDate = String(form.get("violationDate") || "").trim() || undefined;
-  const notes = String(form.get("notes") || "").trim().slice(0, 1000) || undefined;
+  const hasFile = file instanceof File && file.size > 0;
+  if (!hasFile && !type.askStatement && !s("notes")) {
+    return bad("Attach a document, or add notes explaining what the driver is signing.");
+  }
 
-  if (!(file instanceof File) || file.size === 0) return bad("Attach the violation document.");
-  if (!driverName) return bad("Enter the driver's name.");
-  if (!violationType) return bad("Pick a violation type.");
-  if (file.size > MAX_BYTES) return bad("File is over 4 MB. Scan at a lower resolution or split it.");
-  const mime = file.type === "image/jpg" ? "image/jpeg" : file.type;
-  if (!EXT[mime]) return bad("Upload a PDF, JPG or PNG. (iPhone HEIC photos: set Camera > Formats > Most Compatible.)");
-
-  const bytes = new Uint8Array(await file.arrayBuffer());
   const id = newId();
-  const originalPath = `docs/${id}/original.${EXT[mime]}`;
-  await putFile(originalPath, bytes, mime);
+  let fileFields: Partial<DocMeta> = {};
+  if (hasFile) {
+    const f = file as File;
+    if (f.size > MAX_BYTES) return bad("File is over 4 MB. Scan at a lower resolution or split it.");
+    const mime = f.type === "image/jpg" ? "image/jpeg" : f.type;
+    if (!EXT[mime]) return bad("Upload a PDF, JPG or PNG.");
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    const originalPath = `docs/${id}/original.${EXT[mime]}`;
+    await putFile(originalPath, bytes, mime);
+    fileFields = {
+      fileName: f.name || `document.${EXT[mime]}`,
+      mime,
+      originalPath,
+      originalSha256: await sha256Hex(bytes),
+    };
+  }
 
   const meta: DocMeta = {
     id,
-    driverName,
-    driverPhone,
-    violationType,
-    violationDate,
-    notes,
-    fileName: file.name || `violation.${EXT[mime]}`,
-    mime,
-    originalPath,
-    originalSha256: await sha256Hex(bytes),
+    driverId: driver.id,
+    driverName: driver.name,
+    driverPhone: driver.phone,
+    docTypeId: type.id,
+    title: s("title") || type.name,
+    category: type.category,
+    yearly: type.yearly,
+    ack: fillAck(type.ack, settings.companyName),
+    askStatement: type.askStatement,
+    statementPrompt: type.statementPrompt,
+    eventDate: s("eventDate") || undefined,
+    notes: s("notes").slice(0, 1500) || undefined,
+    sentBy: s("sentBy").slice(0, 80) || undefined,
+    ...fileFields,
     createdAt: new Date().toISOString(),
   };
   await putJson(`docs/${id}/meta.json`, meta);
