@@ -1,0 +1,93 @@
+:root {
+  --navy: #0f2140;
+  --navy-2: #1b3360;
+  --accent: #e8a317;
+  --bg: #f4f6fa;
+  --card: #ffffff;
+  --line: #dde2ec;
+  --text: #16203a;
+  --muted: #5d6680;
+  --ok: #138a52;
+  --warn: #b7791f;
+  --danger: #c53030;
+  --radius: 12px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--navy-2); }
+.topbar {
+  background: var(--navy);
+  color: #fff;
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.brand { font-weight: 700; letter-spacing: 0.04em; font-size: 15px; }
+.brand span { color: var(--accent); }
+.wrap { max-width: 980px; margin: 0 auto; padding: 20px 16px 60px; }
+.narrow { max-width: 560px; }
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 16px;
+}
+h1 { font-size: 22px; margin: 4px 0 14px; }
+h2 { font-size: 17px; margin: 0 0 12px; }
+label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 12px 0 6px; }
+input[type="text"], input[type="tel"], input[type="date"], input[type="password"], select, textarea {
+  width: 100%;
+  font-size: 16px; /* prevents iOS zoom */
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--text);
+}
+textarea { min-height: 70px; resize: vertical; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+@media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1px solid var(--navy); background: var(--navy); color: #fff;
+  font-size: 15px; font-weight: 600; padding: 11px 16px; border-radius: 9px;
+  cursor: pointer; text-decoration: none; white-space: nowrap;
+}
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn.secondary { background: #fff; color: var(--navy); border-color: var(--line); }
+.btn.danger { background: #fff; color: var(--danger); border-color: #f0c9c9; }
+.btn.accent { background: var(--accent); border-color: var(--accent); color: #1a1300; }
+.btn.block { width: 100%; padding: 14px; font-size: 17px; }
+.btn.sm { font-size: 13px; padding: 7px 10px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.muted { color: var(--muted); font-size: 13px; }
+.err { color: var(--danger); font-size: 14px; margin-top: 10px; }
+.pill { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; text-transform: uppercase; letter-spacing: 0.03em; }
+.pill.sent { background: #eef1f7; color: var(--muted); }
+.pill.viewed { background: #fff4dc; color: var(--warn); }
+.pill.signed { background: #def5e8; color: var(--ok); }
+.doc { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 0; border-top: 1px solid var(--line); }
+.doc:first-of-type { border-top: 0; }
+.doc .title { font-weight: 700; font-size: 16px; }
+.filters { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+.filters button { border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+.filters button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+.preview { width: 100%; height: 420px; border: 1px solid var(--line); border-radius: 9px; background: #fafbfd; }
+.preview-img { width: 100%; border: 1px solid var(--line); border-radius: 9px; display: block; }
+.sigpad {
+  width: 100%; height: 190px; border: 2px dashed #b9c2d6; border-radius: 10px;
+  background: #fff; touch-action: none; display: block;
+}
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; color: var(--text); font-weight: 400; margin: 14px 0; }
+.check input { width: 22px; height: 22px; margin-top: 1px; flex-shrink: 0; }
+.done { text-align: center; padding: 30px 10px; }
+.done .big { font-size: 46px; }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 10px 16px; border-radius: 9px; font-size: 14px; z-index: 10; }

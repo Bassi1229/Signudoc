@@ -1,0 +1,26 @@
+{
+  "name": "signudoc",
+  "version": "1.0.0",
+  "private": true,
+  "description": "JS Transportation - driver violation e-signing. Office uploads a violation, texts the driver a link, driver signs on their phone.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test:sign": "tsx scripts/test-sign.ts"
+  },
+  "dependencies": {
+    "@vercel/blob": "^1.1.1",
+    "next": "^15.5.0",
+    "pdf-lib": "^1.17.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
